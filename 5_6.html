@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Волшебная ёлочка: адвент-календарь для ребят 5–6 лет</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение округлых и читаемых шрифтов Nunito и Balsamiq Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at 50% 15%, #1e3a8a 0%, #172554 45%, #090d24 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-fairy {
+            font-family: 'Balsamiq Sans', cursive, sans-serif;
+        }
+
+        /* Пульсация путеводной звезды */
+        @keyframes starGlow {
+            0%, 100% {
+                transform: scale(1) rotate(-2deg);
+                filter: drop-shadow(0 0 16px rgba(253, 224, 71, 0.95)) drop-shadow(0 0 32px rgba(245, 158, 11, 0.7));
+            }
+            50% {
+                transform: scale(1.13) rotate(3deg);
+                filter: drop-shadow(0 0 26px rgba(254, 240, 138, 1)) drop-shadow(0 0 48px rgba(234, 179, 8, 0.95));
+            }
+        }
+
+        .star-top {
+            animation: starGlow 2.8s ease-in-out infinite;
+            cursor: pointer;
+            transition: transform 0.25s ease;
+        }
+
+        .star-top:active {
+            transform: scale(1.25) !important;
+        }
+
+        /* Мерцание огоньков гирлянды */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.35; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.35); }
+        }
+
+        .garland-light {
+            animation: twinkle var(--duration, 1.8s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+        }
+
+        /* Стили крупных детских шариков */
+        .ornament-wrapper {
+            transform-origin: top center;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            touch-action: manipulation;
+        }
+
+        .ornament-wrapper:hover,
+        .ornament-wrapper:active {
+            transform: scale(1.22) translateY(-2px);
+            z-index: 40;
+        }
+
+        .ornament-ball {
+            box-shadow: inset -4px -5px 9px rgba(0, 0, 0, 0.35),
+                        inset 3px 4px 8px rgba(255, 255, 255, 0.55),
+                        0 6px 12px rgba(0, 0, 0, 0.45);
+            transition: all 0.3s ease;
+        }
+
+        .ornament-completed {
+            background: linear-gradient(135deg, #fef08a 0%, #facc15 45%, #ea580c 100%) !important;
+            box-shadow: inset -3px -4px 8px rgba(180, 83, 9, 0.4),
+                        inset 3px 3px 8px rgba(255, 255, 255, 0.85),
+                        0 0 18px rgba(253, 224, 71, 0.95),
+                        0 0 32px rgba(245, 158, 11, 0.6);
+            border: 2.5px solid #ffffff !important;
+            color: #451a03 !important;
+        }
+
+        .ornament-locked {
+            filter: grayscale(0.45) brightness(0.75);
+        }
+
+        /* Модальные окна */
+        .modal-backdrop {
+            backdrop-filter: blur(8px);
+            background-color: rgba(9, 13, 36, 0.78);
+        }
+
+        @keyframes cardPop {
+            0% { opacity: 0; transform: scale(0.82) translateY(24px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-card-animate {
+            animation: cardPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Холсты для снега и салюта из конфетти */
+        #snowCanvas, #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #snowCanvas { z-index: 5; }
+        #confettiCanvas { z-index: 60; }
+    </style>
+</head>
+<body class="relative select-none">
+
+    <!-- Канвас для падающего снега -->
+    <canvas id="snowCanvas"></canvas>
+    <!-- Канвас для праздничных конфетти и звёздочек -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Сказочное фоновое сияние -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[680px] h-[380px] bg-sky-400/15 rounded-full blur-[110px]"></div>
+        <div class="absolute top-1/3 right-0 w-[350px] h-[350px] bg-amber-400/10 rounded-full blur-[100px]"></div>
+        <div class="absolute bottom-0 inset-x-0 h-36 bg-gradient-to-t from-sky-900/90 to-transparent"></div>
+    </div>
+
+    <!-- Основной контейнер -->
+    <div class="relative z-20 max-w-4xl mx-auto px-3 sm:px-6 pt-4 pb-16 flex flex-col items-center">
+        
+        <!-- Верхняя панель навигации: Звук и кнопка «Для родителей» -->
+        <div class="w-full max-w-2xl flex items-center justify-between gap-2 mb-3">
+            <button id="soundToggleBtn" type="button" class="px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-md">
+                <span id="soundIcon" class="text-base">🔔</span>
+                <span id="soundLabel">Звук вкл.</span>
+            </button>
+
+            <button id="openParentsBtn" type="button" class="px-3.5 py-2 rounded-2xl bg-amber-400/20 hover:bg-amber-400/30 active:scale-95 border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-md">
+                <span class="text-base">👨‍👩‍👧‍👦</span>
+                <span>Для родителей</span>
+            </button>
+        </div>
+
+        <!-- Заголовок и счётчик -->
+        <header class="w-full max-w-2xl text-center mb-3">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/25 border border-sky-300/30 text-sky-100 text-xs sm:text-sm font-extrabold mb-2 shadow">
+                <span>🎅 Почта Деда Мороза</span>
+                <span>•</span>
+                <span id="daysToNewYearText">До Нового года осталось: 21 дн.</span>
+            </div>
+
+            <h1 class="font-fairy text-3xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 drop-shadow-[0_2px_10px_rgba(0,0,0,0.4)] leading-tight mb-2">
+                Волшебная ёлочка:<br class="sm:hidden"> адвент-календарь для ребят 5–6 лет
+            </h1>
+
+            <p class="text-sky-100/90 text-xs sm:text-base max-w-lg mx-auto mb-4 font-medium">
+                Нажимай на яркий шарик с цифрой, выполняй весёлое задание от Дедушки Мороза и зажигай золотые огоньки! ✨
+            </p>
+
+            <!-- Детская шкала прогресса -->
+            <div class="bg-slate-900/65 border-2 border-sky-300/25 backdrop-blur-md rounded-3xl p-3.5 sm:p-4 shadow-xl">
+                <div class="flex items-center justify-between text-xs sm:text-base font-extrabold mb-2">
+                    <span class="flex items-center gap-1.5 text-amber-200">
+                        <span class="text-lg sm:text-xl">🌟</span>
+                        <span>Зажжено шариков: <span id="completedCount" class="text-yellow-300 text-base sm:text-lg">0</span> из 31</span>
+                    </span>
+                    <span id="progressPercent" class="text-sky-200 bg-white/10 px-2.5 py-0.5 rounded-full text-xs sm:text-sm">0%</span>
+                </div>
+                <div class="w-full h-4 bg-slate-800/90 rounded-full overflow-hidden p-0.5 border border-white/15">
+                    <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-yellow-300 to-amber-500 transition-all duration-700 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Игровая сцена с Ёлкой, Снеговичком, Зайчиком и Подарками -->
+        <main class="relative w-full max-w-[680px] mx-auto mt-1 flex flex-col items-center">
+            <div id="treeContainer" class="relative w-full aspect-[4/5] max-h-[840px]">
+                
+                <!-- Векторная сказочная иллюстрация -->
+                <svg viewBox="0 0 600 750" class="w-full h-full drop-shadow-[0_18px_30px_rgba(0,0,0,0.65)]" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <!-- Сочные сказочные градиенты хвои -->
+                        <linearGradient id="fairyTree1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#34d399" />
+                            <stop offset="50%" stop-color="#059669" />
+                            <stop offset="100%" stop-color="#064e3b" />
+                        </linearGradient>
+                        <linearGradient id="fairyTree2" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#10b981" />
+                            <stop offset="55%" stop-color="#047857" />
+                            <stop offset="100%" stop-color="#022c22" />
+                        </linearGradient>
+                        <linearGradient id="fairyTrunk" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#78350f" />
+                            <stop offset="50%" stop-color="#92400e" />
+                            <stop offset="100%" stop-color="#451a03" />
+                        </linearGradient>
+                        <linearGradient id="fairyStar" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef9c3" />
+                            <stop offset="50%" stop-color="#facc15" />
+                            <stop offset="100%" stop-color="#ea580c" />
+                        </linearGradient>
+                        <radialGradient id="snowHill" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+                            <stop offset="75%" stop-color="#e0f2fe" stop-opacity="0.65" />
+                            <stop offset="100%" stop-color="#bae6fd" stop-opacity="0" />
+                        </radialGradient>
+                    </defs>
+
+                    <!-- Пушистый снежный сугроб внизу -->
+                    <ellipse cx="300" cy="705" rx="285" ry="42" fill="url(#snowHill)" />
+                    <ellipse cx="300" cy="712" rx="230" ry="26" fill="#f8fafc" opacity="0.85" />
+
+                    <!-- Ствол ёлочки -->
+                    <path d="M270 615 L330 615 L338 692 Q300 702 262 692 Z" fill="url(#fairyTrunk)" />
+
+                    <!-- 5-й (Нижний) ярус веток -->
+                    <path d="M300 425 C205 505, 115 570, 50 622 Q120 642 178 620 Q238 648 300 630 Q362 648 422 620 Q480 642 550 622 C485 570, 395 505, 300 425 Z" fill="url(#fairyTree2)" />
+                    <!-- 4-й ярус веток -->
+                    <path d="M300 325 C218 395, 142 455, 84 508 Q148 525 198 506 Q248 528 300 514 Q352 528 402 506 Q452 525 516 508 C458 455, 382 395, 300 325 Z" fill="url(#fairyTree1)" />
+                    <!-- 3-й ярус веток -->
+                    <path d="M300 230 C232 290, 172 346, 122 394 Q176 410 218 392 Q260 414 300 400 Q340 414 382 392 Q424 410 478 394 C428 346, 368 290, 300 230 Z" fill="url(#fairyTree2)" />
+                    <!-- 2-й ярус веток -->
+                    <path d="M300 144 C248 194, 202 242, 162 285 Q208 298 244 284 Q272 300 300 290 Q328 300 356 284 Q392 298 438 285 C398 242, 352 194, 300 144 Z" fill="url(#fairyTree1)" />
+                    <!-- 1-й (Верхний) ярус веток -->
+                    <path d="M300 68 C264 108, 232 148, 202 184 Q238 194 266 183 Q284 196 300 188 Q316 196 334 183 Q362 194 398 184 C368 148, 336 108, 300 68 Z" fill="url(#fairyTree2)" />
+
+                    <!-- Золотистые бусы-гирлянды -->
+                    <g fill="none" stroke="rgba(254, 240, 138, 0.45)" stroke-width="2.5" stroke-dasharray="5 5">
+                        <path d="M230 162 Q300 194 370 162" />
+                        <path d="M190 252 Q300 304 410 252" />
+                        <path d="M148 362 Q300 424 452 362" />
+                        <path d="M108 478 Q300 548 492 478" />
+                        <path d="M72 592 Q300 668 528 592" />
+                    </g>
+
+                    <!-- Огоньки гирлянды (генерируются через JS) -->
+                    <g id="garlandLightsGroup"></g>
+
+                    <!-- ВЕСЁЛЫЙ СНЕГОВИЧОК СЛЕВА ПОД ЁЛКОЙ -->
+                    <g id="snowmanCharacter" transform="translate(88, 608)" class="cursor-pointer">
+                        <!-- Нижний ком -->
+                        <circle cx="32" cy="72" r="26" fill="#ffffff" stroke="#bae6fd" stroke-width="2" />
+                        <!-- Средний ком -->
+                        <circle cx="32" cy="40" r="20" fill="#ffffff" stroke="#bae6fd" stroke-width="2" />
+                        <!-- Пуговки -->
+                        <circle cx="32" cy="36" r="2.2" fill="#1e293b" />
+                        <circle cx="32" cy="45" r="2.2" fill="#1e293b" />
+                        <!-- Ручки-веточки -->
+                        <path d="M13 38 L-2 26 M-2 26 L-7 22 M-2 26 L-5 32" stroke="#78350f" stroke-width="3" stroke-linecap="round" />
+                        <path d="M51 38 L66 26 M66 26 L71 22 M66 26 L69 32" stroke="#78350f" stroke-width="3" stroke-linecap="round" />
+                        <!-- Красный шарфик -->
+                        <path d="M16 24 Q32 30 48 24 L50 30 Q32 36 14 30 Z" fill="#ef4444" />
+                        <path d="M40 28 L45 46 L37 46 Z" fill="#dc2626" />
+                        <!-- Голова -->
+                        <circle cx="32" cy="12" r="15" fill="#ffffff" stroke="#bae6fd" stroke-width="2" />
+                        <!-- Глазки и улыбка -->
+                        <circle cx="27" cy="9" r="2" fill="#0f172a" />
+                        <circle cx="37" cy="9" r="2" fill="#0f172a" />
+                        <path d="M26 16 Q32 21 38 16" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" />
+                        <!-- Нос-морковка -->
+                        <polygon points="32,11 45,14 32,15" fill="#f97316" />
+                        <!-- Ведёрко-шапочка на голове -->
+                        <polygon points="21,-1 43,-1 40,-16 24,-16" fill="#3b82f6" />
+                        <rect x="19" y="-2" width="26" height="3.5" rx="1.5" fill="#2563eb" />
+                    </g>
+
+                    <!-- МИЛЫЙ ЗАЙЧИК С МОРКОВКОЙ СПРАВА ПОД ЁЛКОЙ -->
+                    <g id="bunnyCharacter" transform="translate(465, 628)" class="cursor-pointer">
+                        <!-- Ушки -->
+                        <ellipse cx="22" cy="8" rx="5" ry="16" transform="rotate(-12 22 8)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                        <ellipse cx="22" cy="8" rx="2.5" ry="11" transform="rotate(-12 22 8)" fill="#fbcfe8" />
+                        <ellipse cx="34" cy="8" rx="5" ry="16" transform="rotate(12 34 8)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                        <ellipse cx="34" cy="8" rx="2.5" ry="11" transform="rotate(12 34 8)" fill="#fbcfe8" />
+                        <!-- Тельце -->
+                        <ellipse cx="28" cy="54" rx="17" ry="21" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                        <!-- Хвостик -->
+                        <circle cx="44" cy="64" r="6" fill="#ffffff" />
+                        <!-- Голова -->
+                        <circle cx="28" cy="28" r="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                        <!-- Глазки, щёчки и носик -->
+                        <circle cx="23" cy="26" r="2" fill="#0f172a" />
+                        <circle cx="33" cy="26" r="2" fill="#0f172a" />
+                        <circle cx="20" cy="30" r="2.5" fill="#f472b6" opacity="0.5" />
+                        <circle cx="36" cy="30" r="2.5" fill="#f472b6" opacity="0.5" />
+                        <polygon points="26,30 30,30 28,33" fill="#ec4899" />
+                        <!-- Морковка в лапках -->
+                        <polygon points="16,48 34,54 18,58" fill="#f97316" />
+                        <path d="M16,53 L10,49 M16,53 L9,54 M16,53 L11,58" stroke="#22c55e" stroke-width="2" stroke-linecap="round" />
+                        <!-- Лапки -->
+                        <circle cx="22" cy="52" r="4.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                        <circle cx="32" cy="54" r="4.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                    </g>
+
+                    <!-- Подарки под ёлкой -->
+                    <!-- Красный подарок -->
+                    <g transform="translate(162, 650)">
+                        <rect x="0" y="10" width="52" height="42" rx="6" fill="#f43f5e" />
+                        <rect x="-3" y="4" width="58" height="10" rx="4" fill="#e11d48" />
+                        <rect x="22" y="4" width="8" height="48" fill="#fde047" />
+                        <path d="M26 4 C16 -6, 8 2, 26 4 C44 2, 36 -6, 26 4" fill="none" stroke="#fde047" stroke-width="3" />
+                    </g>
+                    <!-- Синий подарок -->
+                    <g transform="translate(220, 662)">
+                        <rect x="0" y="8" width="42" height="32" rx="5" fill="#38bdf8" />
+                        <rect x="-2" y="3" width="46" height="8" rx="3" fill="#0284c7" />
+                        <rect x="18" y="3" width="6" height="37" fill="#ffffff" />
+                    </g>
+                    <!-- Золотой подарок -->
+                    <g transform="translate(342, 660)">
+                        <rect x="0" y="8" width="46" height="34" rx="5" fill="#fbbf24" />
+                        <rect x="-2" y="3" width="50" height="8" rx="3" fill="#d97706" />
+                        <rect x="20" y="3" width="6" height="39" fill="#ef4444" />
+                    </g>
+                    <!-- Фиолетовый подарок -->
+                    <g transform="translate(394, 646)">
+                        <rect x="0" y="10" width="54" height="46" rx="6" fill="#a855f7" />
+                        <rect x="-3" y="4" width="60" height="10" rx="4" fill="#7e22ce" />
+                        <rect x="23" y="4" width="8" height="52" fill="#fef08a" />
+                        <path d="M27 4 C17 -6, 9 2, 27 4 C45 2, 37 -6, 27 4" fill="none" stroke="#fef08a" stroke-width="3" />
+                    </g>
+
+                    <!-- Сияющая звезда на макушке -->
+                    <g id="treeStar" class="star-top" transform="translate(300, 52)">
+                        <polygon points="0,-40 12,-13 40,-10 18,9 25,37 0,21 -25,37 -18,9 -40,-10 -12,-13" 
+                                 fill="url(#fairyStar)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="0" cy="0" r="7" fill="#ffffff" opacity="0.85" />
+                    </g>
+                </svg>
+
+                <!-- Слой с 31 крупным разноцветным шариком -->
+                <div id="ornamentsLayer" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+        </main>
+
+        <!-- Подсказка для малышей внизу -->
+        <footer class="mt-4 text-center text-sky-200/80 text-xs sm:text-sm max-w-md font-medium">
+            <p>⭐ Нажми на звёздочку, снеговичка или зайчика — они передадут тебе привет!</p>
+        </footer>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО КАРТОЧКИ ДНЯ (ДЛЯ РЕБЁНКА 5–6 ЛЕТ)         -->
+    <!-- ========================================================= -->
+    <div id="dayModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 modal-backdrop overflow-y-auto">
+        <div class="modal-card-animate relative w-full max-w-lg bg-gradient-to-b from-indigo-900 via-slate-900 to-slate-950 border-2 border-amber-300/50 rounded-[2rem] p-5 sm:p-7 shadow-2xl text-center my-auto">
+            
+            <!-- Кнопка закрытия -->
+            <button id="closeModalBtn" type="button" class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 text-white text-lg font-bold flex items-center justify-center transition" aria-label="Закрыть">
+                ✕
+            </button>
+
+            <!-- Крупный значок дня + тематический эмодзи -->
+            <div class="flex items-center justify-center gap-3 mb-3">
+                <div id="modalBadge" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white/70 bg-gradient-to-br from-rose-500 to-red-700">
+                    <span class="text-[10px] uppercase tracking-wider text-amber-100 font-extrabold">Декабрь</span>
+                    <span id="modalDayNumber" class="text-2xl sm:text-3xl font-black text-white leading-none">1</span>
+                </div>
+                <div id="modalEmoji" class="text-5xl sm:text-6xl drop-shadow-md select-none">
+                    🎄
+                </div>
+            </div>
+
+            <!-- Заголовок карточки -->
+            <h2 id="modalTitle" class="font-fairy text-2xl sm:text-3xl text-amber-200 mb-3 leading-snug">
+                Заголовок задания
+            </h2>
+
+            <!-- Блок А: Задание от Деда Мороза -->
+            <div class="bg-sky-500/15 border-2 border-sky-300/30 rounded-2xl p-4 mb-3.5 text-left">
+                <div class="flex items-center gap-2 text-amber-300 font-extrabold text-xs sm:text-sm uppercase tracking-wide mb-1.5">
+                    <span>🎅</span>
+                    <span>Задание от Деда Мороза:</span>
+                </div>
+                <p id="modalTaskText" class="text-white text-base sm:text-lg font-semibold leading-relaxed">
+                    Текст задания для ребёнка...
+                </p>
+            </div>
+
+            <!-- Блок Б: Мини-загадка или волшебный факт -->
+            <div class="bg-amber-400/15 border-2 border-amber-300/30 rounded-2xl p-4 mb-5 text-left">
+                <div class="flex items-center gap-2 text-amber-200 font-extrabold text-xs sm:text-sm uppercase tracking-wide mb-1.5">
+                    <span id="modalBonusIcon">🧩</span>
+                    <span id="modalBonusLabel">Зимняя загадка:</span>
+                </div>
+                <p id="modalBonusText" class="text-amber-50 text-sm sm:text-base font-semibold leading-relaxed">
+                    Текст загадки или факта...
+                </p>
+                <!-- Кнопка «Показать отгадку» (появляется только для загадок) -->
+                <div id="riddleAnswerBox" class="mt-2.5 hidden">
+                    <button id="revealAnswerBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-300/25 hover:bg-amber-300/35 text-amber-200 text-xs sm:text-sm font-extrabold border border-amber-300/40 transition">
+                        👀 Нажми, чтобы узнать отгадку!
+                    </button>
+                    <p id="riddleAnswerText" class="hidden mt-2 text-emerald-300 font-extrabold text-sm sm:text-base bg-emerald-950/60 px-3 py-1.5 rounded-xl border border-emerald-400/30">
+                        Ответ!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Большая яркая кнопка «Я выполнил! ✨» -->
+            <button id="toggleCompleteBtn" type="button" class="w-full py-4 px-6 rounded-2xl font-fairy text-xl sm:text-2xl font-bold transition transform active:scale-95 flex items-center justify-center gap-2 shadow-xl">
+                <span id="completeBtnText">Я выполнил! ✨</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО «ДЛЯ РОДИТЕЛЕЙ» (ЧАТ ДЕТСКОГО САДА)       -->
+    <!-- ========================================================= -->
+    <div id="parentsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 modal-backdrop overflow-y-auto">
+        <div class="modal-card-animate relative w-full max-w-lg bg-slate-900 border-2 border-sky-300/35 rounded-[2rem] p-5 sm:p-7 shadow-2xl text-left my-auto">
+            
+            <button id="closeParentsBtn" type="button" class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 font-bold flex items-center justify-center transition" aria-label="Закрыть">
+                ✕
+            </button>
+
+            <div class="flex items-center gap-2.5 mb-3">
+                <span class="text-3xl">👨‍👩‍👧‍👦</span>
+                <h2 class="font-fairy text-2xl sm:text-3xl text-amber-200">Памятка для родителей</h2>
+            </div>
+
+            <div class="space-y-3 text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
+                <p>
+                    Этот адвент-календарь создан специально для дошкольников <strong>5–6 лет</strong>. Каждый шарик на ёлке — это маленькое семейное чудо на 5–15 минут без сложной подготовки!
+                </p>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2 text-xs sm:text-sm">
+                    <p>🎄 <strong>Как играть:</strong> Каждый вечер открывайте вместе с ребёнком один шарик, читайте задание от Деда Мороза и отгадывайте зимнюю загадку.</p>
+                    <p>⭐ <strong>Личный прогресс:</strong> Все выполненные шарики сохраняются прямо в телефоне вашей семьи.</p>
+                </div>
+            </div>
+
+            <!-- Переключатель режима дат -->
+            <div class="bg-sky-500/15 border border-sky-300/30 rounded-2xl p-3.5 mb-5 flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-extrabold text-white text-sm sm:text-base">Режим без ограничений по дате</div>
+                    <div class="text-xs text-sky-200">Позволяет открывать любые шарики заранее или догонять пропущенные дни</div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="freeModeToggle" class="sr-only peer" checked>
+                    <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-500"></div>
+                </label>
+            </div>
+
+            <!-- Кнопка «Поделиться / Скопировать текст для чата» -->
+            <div class="space-y-2.5">
+                <button id="copyChatTextBtn" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 active:scale-95 text-slate-950 font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-lg">
+                    <span>📋</span>
+                    <span>Скопировать текст для родительского чата</span>
+                </button>
+
+                <button id="openResetConfirmBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 text-xs sm:text-sm font-bold transition">
+                    Сбросить все отметки ребёнка
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения сброса прогресса -->
+    <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="modal-card-animate w-full max-w-sm bg-slate-900 border-2 border-white/20 rounded-3xl p-6 shadow-2xl text-center">
+            <div class="text-4xl mb-2">❄️</div>
+            <h3 class="text-lg font-extrabold text-white mb-2">Начать заново?</h3>
+            <p class="text-slate-300 text-sm mb-5">Все золотые шарики снова станут обычными, и ребёнок сможет проходить календарь с самого начала.</p>
+            <div class="flex gap-3">
+                <button id="cancelResetBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-sm transition">
+                    Отмена
+                </button>
+                <button id="confirmResetBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
+                    Да, сбросить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Всплывающее сообщение (Toast) -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4 w-[92%] max-w-md">
+        <div class="bg-slate-900/95 border-2 border-amber-300/60 text-amber-100 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md flex items-center justify-center gap-2.5 text-xs sm:text-sm font-extrabold text-center">
+            <span id="toastIcon" class="text-lg">🌟</span>
+            <span id="toastMessage">Сообщение</span>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. БАЗА ДАННЫХ НА 31 ДЕНЬ ДЛЯ ДОШКОЛЬНИКОВ 5–6 ЛЕТ
+        // ============================================================
+        const kidsAdventData = [
+            {
+                day: 1,
+                emoji: "❄️",
+                title: "Первый день волшебной зимы!",
+                task: "Подойди к окошку, посмотри на улицу и назови 3 зимних слова. А потом нарисуй пальчиком на стекле или на бумаге свою первую зимнюю снежинку!",
+                bonusType: "riddle",
+                bonusText: "Белая звёздочка с неба упала, мне на ладошку легла — и пропала. Что это?",
+                answer: "Снежинка! ❄️"
+            },
+            {
+                day: 2,
+                emoji: "✂️",
+                title: "Мастерская Снегурочки",
+                task: "Вместе с мамой или папой сложи белый листочек бумаги и вырежи ажурную снежинку. Укрась ею окошко или свою комнату!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: в природе не бывает двух абсолютно одинаковых снежинок — у каждой свой неповторимый узор!"
+            },
+            {
+                day: 3,
+                emoji: "🐦",
+                title: "Угощение для синичек",
+                task: "На прогулке покорми птичек! Насыпь в кормушку нежареных семечек или крошек белого хлеба и тихонько понаблюдай, кто прилетит в гости.",
+                bonusType: "riddle",
+                bonusText: "Прыг-скок, чик-чирик, к холодам он привык. Маленькая птичка, зовётся...",
+                answer: "Воробей (или синичка)! 🐦"
+            },
+            {
+                day: 4,
+                emoji: "🔴",
+                title: "Охота за красным цветом",
+                task: "Стань новогодним сыщиком! Найди дома 5 предметов красного цвета (как шуба у Деда Мороза) и покажи их родителям.",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: у Дедушки Мороза в гардеробе есть шубы трёх цветов — красная, синяя и белоснежная!"
+            },
+            {
+                day: 5,
+                emoji: "🍊",
+                title: "Мандариновый секрет",
+                task: "Почисти сладкий мандарин и посчитай, сколько у него долек. Угости дольками всех домашних — пусть в комнате запахнет Новым годом!",
+                bonusType: "riddle",
+                bonusText: "Яркий, круглый, оранжевый мячик, под кожурой он дольки прячет. Пахнет праздником он и зимой!",
+                answer: "Мандарин! 🍊"
+            },
+            {
+                day: 6,
+                emoji: "💃",
+                title: "Весёлый танец снежинок",
+                task: "Включите любимую новогоднюю песенку и устройте домашнюю дискотеку! Покружись как лёгкая снежинка, а потом попрыгай как весёлый зайчик.",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: белые зайчики зимой меняют серую шубку на белую, чтобы хитрая лисичка не заметила их на снегу!"
+            },
+            {
+                day: 7,
+                emoji: "⛄",
+                title: "Домашний снеговичок",
+                task: "Слепи маленького снеговичка из белого пластилина, солёного теста или пушистых ватных дисков. Сделай ему носик-морковку!",
+                bonusType: "riddle",
+                bonusText: "Меня не растили, из снега слепили, вместо носа ловко вставили морковку!",
+                answer: "Снеговик! ⛄"
+            },
+            {
+                day: 8,
+                emoji: "🦌",
+                title: "Угощение для северного оленя",
+                task: "Похрусти свежей морковкой или яблочком, как настоящий северный олень из упряжки Деда Мороза! Так ты станешь сильным и быстрым.",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: копыта северных оленей зимой становятся твёрдыми, чтобы не скользить по льду и легко находить еду под снегом!"
+            },
+            {
+                day: 9,
+                emoji: "🧸",
+                title: "Сказка для любимой игрушки",
+                task: "Усади рядом своего любимого мишку, зайку или куклу и расскажи им, какой праздник скоро наступит и кого вы ждёте в гости.",
+                bonusType: "riddle",
+                bonusText: "Он с седою бородой, в шубе тёплой, расписной. Всем подарки принесёт, кто же это?",
+                answer: "Дед Мороз! 🎅"
+            },
+            {
+                day: 10,
+                emoji: "🎶",
+                title: "Песенка для ёлочки",
+                task: "Встань в хоровод с мамой или папой и спой один куплет самой главной новогодней песенки «В лесу родилась ёлочка»!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: песенке «В лесу родилась ёлочка» уже больше ста лет — её пели ещё прабабушки и прадедушки!"
+            },
+            {
+                day: 11,
+                emoji: "🎨",
+                title: "Открытка для бабушки и дедушки",
+                task: "Нарисуй праздничную открытку с ёлочкой или шариками для бабушки и дедушки. Можно сфотографировать её и отправить им в телефон!",
+                bonusType: "riddle",
+                bonusText: "Зимой и летом одним цветом — зелёная, пушистая, с иголками!",
+                answer: "Ёлочка! 🎄"
+            },
+            {
+                day: 12,
+                emoji: "🍽️",
+                title: "Маленький помощник",
+                task: "Помоги родителям накрыть на стол к ужину: красиво разложи салфетки и ложки. Дед Мороз очень любит трудолюбивых ребят!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: помощники Деда Мороза — лесные белочки и зайчата — записывают все добрые дела ребят в волшебную книгу!"
+            },
+            {
+                day: 13,
+                emoji: "🔦",
+                title: "Театр теней на стене",
+                task: "Вечером выключите свет, включите фонарик на телефоне и покажите руками на стене зайчика, птичку или летящую снежинку!",
+                bonusType: "riddle",
+                bonusText: "Не лает, не кусает, а в дом не пускает. На окне рисует узоры без кисточки!",
+                answer: "Мороз! 🥶"
+            },
+            {
+                day: 14,
+                emoji: "📜",
+                title: "Короткий стишок к празднику",
+                task: "Повтори или выучи короткое четверостишие про зиму или Новый год, чтобы рассказать его Деду Морозу на утреннике или под ёлочкой.",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: когда ребёнок рассказывает стишок с выражением, огоньки на ёлке загораются ещё ярче!"
+            },
+            {
+                day: 15,
+                emoji: "☕",
+                title: "Уютное чаепитие",
+                task: "Устройте семейное чаепитие с сушками, печеньем или зефирками. Пусть каждый расскажет, что весёлого случилось сегодня!",
+                bonusType: "riddle",
+                bonusText: "Круглый, сладкий, воздушный, как маленький белый сугроб, тает в тёплом какао!",
+                answer: "Зефир (маршмеллоу)! ☁️"
+            },
+            {
+                day: 16,
+                emoji: "🤗",
+                title: "День крепких обнимашек",
+                task: "Подойди и крепко-крепко обними маму, папу, братика или сестричку! Тепло объятий согревает лучше любых варежек.",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: белые медвежата в Арктике тоже любят обниматься с мамой-медведицей, чтобы согреться в снежной берлоге!"
+            },
+            {
+                day: 17,
+                emoji: "✉️",
+                title: "Письмо Дедушке Морозу",
+                task: "Нарисуй или попроси родителей записать, о каком подарке ты мечтаешь больше всего. Положи рисунок на окошко или в морозилку на ночь!",
+                bonusType: "riddle",
+                bonusText: "Везёт он целый воз чудес, сквозь вьюгу едет через лес. В мешке его блестят банты, о чём мечтаешь с детства ты!",
+                answer: "Подарки! 🎁"
+            },
+            {
+                day: 18,
+                emoji: "🏰",
+                title: "Снежный замок из подушек",
+                task: "Построй в комнате уютный снежный домик из диванных подушек и одеяла. Почитай там вместе с родителями зимнюю сказку!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: на севере люди умеют строить настоящие тёплые домики из снежных кирпичей — они называются «иглу»!"
+            },
+            {
+                day: 19,
+                emoji: "👣",
+                title: "Следы невиданных зверей",
+                task: "На прогулке по снегу походи как большой косолапый мишка, попрыгай как зайчик и пробеги мелкими шажками как мышка!",
+                bonusType: "riddle",
+                bonusText: "Кто в лесу зимой спит в тёплой берлоге и лапу сосёт до самой весны?",
+                answer: "Медведь! 🐻"
+            },
+            {
+                day: 20,
+                emoji: "🌟",
+                title: "Генеральная уборка игрушек",
+                task: "Уложи все свои игрушки спать по местам, чтобы в комнате был порядок, как в тереме у Снегурочки!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: Снегурочка очень любит аккуратных ребят и всегда оставляет им самые сладкие мандаринки!"
+            },
+            {
+                day: 21,
+                emoji: "🕯️",
+                title: "Волшебные огоньки",
+                task: "Вечером зажгите гирлянды или ночник, выключите большой свет и полюбуйтесь, как красиво переливаются разноцветные огоньки!",
+                bonusType: "riddle",
+                bonusText: "Висит на ветке, не конфетка, блестит, сверкает, праздник украшает!",
+                answer: "Ёлочный шарик! 🔮"
+            },
+            {
+                day: 22,
+                emoji: "🧊",
+                title: "Опыт со льдом",
+                task: "Положи в формочку для льда ягодку или бусинку, залей водой и поставь в морозилку. Завтра у тебя будет волшебная ледяная игрушка!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: лёд всегда легче воды, поэтому льдинки плавают наверху, а рыбки спокойно живут подо льдом зимой!"
+            },
+            {
+                day: 23,
+                emoji: "🍪",
+                title: "Украшаем печенье",
+                task: "Возьми любое печенье и укрась его вместе с родителями капелькой сгущёнки, варенья, орешками или кусочками банана!",
+                bonusType: "riddle",
+                bonusText: "Пряничный домик, сладкий бочок, в сказке бежал от лисы...",
+                answer: "Колобок! 🥯"
+            },
+            {
+                day: 24,
+                emoji: "🎭",
+                title: "Угадай зверюшку",
+                task: "Изобрази без слов лисичку, зайчика, пингвина или белого медведя, а мама с папой пусть угадают, кто пришёл на новогодний бал!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: пингвины живут там, где снег и лёд круглый год, и умеют быстро скользить по снегу на животике, как на санках!"
+            },
+            {
+                day: 25,
+                emoji: "🛷",
+                title: "Весёлые покатушки",
+                task: "Если на улице есть снег — прокатись с горки на ледянке или санках! А если снега нет — покатай плюшевых друзей на одеяле по ковру!",
+                bonusType: "riddle",
+                bonusText: "Мчат меня с горы зимой, не угнаться вам за мной! На полозьях, с ветерком — что это?",
+                answer: "Санки! 🛷"
+            },
+            {
+                day: 26,
+                emoji: "💖",
+                title: "Комплимент для каждого",
+                task: "Скажи каждому члену семьи по одному доброму и ласковому слову — например, какая мама красивая, а папа сильный и добрый!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: от добрых слов у людей на душе распускаются невидимые цветы, даже в самый сильный мороз!"
+            },
+            {
+                day: 27,
+                emoji: "🎬",
+                title: "Добрый новогодний мультик",
+                task: "Посмотри вместе с семьёй добрый зимний мультфильм — например, «Снеговик-почтовик», «Умка» или «Простоквашино»!",
+                bonusType: "riddle",
+                bonusText: "Маленький белый медвежонок, который искал своего друга-мальчика и смотрел на звёзды. Как его зовут?",
+                answer: "Умка! 🐻‍❄️"
+            },
+            {
+                day: 28,
+                emoji: "🧤",
+                title: "Зарядка для пальчиков",
+                task: "Сделай зимнюю пальчиковую гимнастику: похлопай в ладоши, потри их друг о друга, чтобы согреть, и «слепи» руками большой снежок!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: в варежках ручкам всегда теплее, чем в перчатках, потому что пальчики греют друг друга вместе!"
+            },
+            {
+                day: 29,
+                emoji: "🫧",
+                title: "Снежные мыльные пузыри",
+                task: "Подуй мыльные пузыри в ванной или на улице — представь, что это волшебные прозрачные снежные шары Деда Мороза!",
+                bonusType: "riddle",
+                bonusText: "Летит, переливается, всех цветов радуги, а дотронешься — лопается!",
+                answer: "Мыльный пузырь! 🫧"
+            },
+            {
+                day: 30,
+                emoji: "👗",
+                title: "Примерка праздничного наряда",
+                task: "Выбери и примерь самую красивую нарядную одежду, в которой ты будешь встречать завтрашний волшебный вечер!",
+                bonusType: "fact",
+                bonusText: "Волшебный факт: в новогоднюю ночь даже игрушки на ёлке оживают, когда все ложатся спать!"
+            },
+            {
+                day: 31,
+                emoji: "🎉",
+                title: "Ура! Сегодня Новый Год!",
+                task: "Поздравь всех родных с Новым годом, загадай самое доброе желание, когда пробьют куранты, и загляни под ёлочку! Ты молодец — все 31 шарик зажжены!",
+                bonusType: "fact",
+                bonusText: "Волшебное поздравление от Деда Мороза: ты вырос, стал смелым, добрым и любознательным! Пусть новый год подарит тебе много радости и чудес! 🎄✨"
+            }
+        ];
+
+        // ============================================================
+        // 2. РАСПОЛОЖЕНИЕ 31 КРУПНОГО ШАРИКА НА ЁЛКЕ
+        // ============================================================
+        const ornamentPositions = [
+            // Ярус 1 (верхний): 3 шарика
+            { day: 1,  x: 50.0, y: 18.0, color: 'from-rose-400 to-red-600' },
+            { day: 2,  x: 41.5, y: 22.8, color: 'from-sky-400 to-blue-600' },
+            { day: 3,  x: 58.5, y: 22.8, color: 'from-purple-400 to-indigo-600' },
+
+            // Ярус 2: 5 шариков
+            { day: 4,  x: 35.5, y: 31.0, color: 'from-pink-400 to-rose-600' },
+            { day: 5,  x: 45.2, y: 29.5, color: 'from-orange-400 to-red-600' },
+            { day: 6,  x: 54.8, y: 29.5, color: 'from-cyan-400 to-blue-600' },
+            { day: 7,  x: 64.5, y: 31.0, color: 'from-violet-400 to-purple-700' },
+            { day: 8,  x: 50.0, y: 36.2, color: 'from-rose-400 to-pink-600' },
+
+            // Ярус 3: 6 шариков
+            { day: 9,  x: 29.5, y: 43.2, color: 'from-sky-400 to-indigo-600' },
+            { day: 10, x: 39.8, y: 41.5, color: 'from-emerald-300 to-teal-600' },
+            { day: 11, x: 50.0, y: 44.5, color: 'from-rose-500 to-red-700' },
+            { day: 12, x: 60.2, y: 41.5, color: 'from-purple-400 to-indigo-600' },
+            { day: 13, x: 70.5, y: 43.2, color: 'from-pink-400 to-rose-600' },
+            { day: 14, x: 34.5, y: 50.2, color: 'from-cyan-400 to-sky-700' },
+
+            // Ярус 4: 8 шариков
+            { day: 15, x: 44.8, y: 51.5, color: 'from-orange-400 to-rose-600' },
+            { day: 16, x: 55.2, y: 51.5, color: 'from-violet-400 to-purple-700' },
+            { day: 17, x: 65.5, y: 50.2, color: 'from-sky-400 to-blue-700' },
+            { day: 18, x: 23.5, y: 58.2, color: 'from-pink-400 to-rose-600' },
+            { day: 19, x: 34.2, y: 59.5, color: 'from-emerald-300 to-teal-600' },
+            { day: 20, x: 44.8, y: 58.5, color: 'from-rose-400 to-red-600' },
+            { day: 21, x: 55.2, y: 58.5, color: 'from-cyan-400 to-blue-600' },
+            { day: 22, x: 65.8, y: 59.5, color: 'from-purple-400 to-indigo-600' },
+
+            // Ярус 5 (нижний): 9 шариков
+            { day: 23, x: 76.5, y: 58.2, color: 'from-orange-400 to-red-600' },
+            { day: 24, x: 18.5, y: 71.0, color: 'from-sky-400 to-blue-700' },
+            { day: 25, x: 29.0, y: 69.0, color: 'from-rose-400 to-red-600' },
+            { day: 26, x: 39.5, y: 71.5, color: 'from-violet-400 to-purple-700' },
+            { day: 27, x: 50.0, y: 68.5, color: 'from-emerald-300 to-teal-700' },
+            { day: 28, x: 60.5, y: 71.5, color: 'from-pink-400 to-rose-600' },
+            { day: 29, x: 71.0, y: 69.0, color: 'from-cyan-400 to-blue-600' },
+            { day: 30, x: 81.5, y: 71.0, color: 'from-orange-400 to-rose-600' },
+            // Главный праздничный шар №31
+            { day: 31, x: 50.0, y: 78.8, color: 'from-rose-500 via-red-600 to-purple-700', isSpecial: true }
+        ];
+
+        // ============================================================
+        // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И LOCALSTORAGE
+        // ============================================================
+        const STORAGE_KEY = 'kids_advent_tree_5_6_v1';
+        const FREE_MODE_KEY = 'kids_advent_tree_freemode_v1';
+
+        let completedDays = new Set();
+        let freeModeEnabled = true; // По умолчанию включён режим без ограничений по дате
+        let activeDay = null;
+        let soundEnabled = true;
+
+        function loadState() {
+            try {
+                const savedDays = localStorage.getItem(STORAGE_KEY);
+                if (savedDays) {
+                    const parsed = JSON.parse(savedDays);
+                    if (Array.isArray(parsed)) completedDays = new Set(parsed);
+                }
+                const savedFreeMode = localStorage.getItem(FREE_MODE_KEY);
+                if (savedFreeMode !== null) {
+                    freeModeEnabled = savedFreeMode === 'true';
+                }
+            } catch (e) {
+                console.warn('Ошибка чтения localStorage:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedDays]));
+                localStorage.setItem(FREE_MODE_KEY, String(freeModeEnabled));
+            } catch (e) {
+                console.warn('Ошибка записи localStorage:', e);
+            }
+        }
+
+        // ============================================================
+        // 4. ВЕСЁЛЫЙ ВОЛШЕБНЫЙ ПЕРЕЗВОН (WEB AUDIO API)
+        // ============================================================
+        let audioCtx = null;
+
+        function playMagicSound(type = 'open') {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                let notes = [783.99, 1046.50]; // Лёгкий колокольчик
+
+                if (type === 'complete') {
+                    // Радостная сказочная мелодия колокольчиков
+                    notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                } else if (type === 'character') {
+                    notes = [659.25, 880.00, 1174.66];
+                }
+
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+                    gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.065 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.5);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + idx * 0.065);
+                    osc.stop(now + idx * 0.065 + 0.55);
+                });
+            } catch (err) {}
+        }
+
+        // ============================================================
+        // 5. САЛЮТ ИЗ КОНФЕТТИ И ЗВЁЗДОЧЕК (CANVAS)
+        // ============================================================
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        function launchStarConfetti() {
+            const colors = ['#fde047', '#facc15', '#fb7185', '#38bdf8', '#4ade80', '#c084fc', '#ffffff'];
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight * 0.45;
+
+            for (let i = 0; i < 75; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 9 + 4;
+                confettiParticles.push({
+                    x: centerX,
+                    y: centerY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    isStar: Math.random() > 0.35,
+                    alpha: 1
+                });
+            }
+
+            if (!confettiAnimId) {
+                animateConfetti();
+            }
+        }
+
+        function drawStarShape(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = (Math.PI / 2) * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function animateConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25; // гравитация
+                p.vx *= 0.98;
+                p.rotation += p.rotSpeed;
+                p.alpha -= 0.013;
+
+                if (p.alpha <= 0) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+
+                confettiCtx.save();
+                confettiCtx.globalAlpha = p.alpha;
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                confettiCtx.fillStyle = p.color;
+
+                if (p.isStar) {
+                    drawStarShape(confettiCtx, 0, 0, 5, p.size, p.size * 0.45);
+                } else {
+                    confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                }
+                confettiCtx.restore();
+            }
+
+            if (confettiParticles.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                confettiAnimId = null;
+            }
+        }
+
+        // ============================================================
+        // 6. ОТРИСОВКА ГИРЛЯНД И 31 ДЕТСКОГО ШАРИКА
+        // ============================================================
+        function renderGarlandLights() {
+            const group = document.getElementById('garlandLightsGroup');
+            if (!group) return;
+            group.innerHTML = '';
+
+            const lightsCoords = [
+                {x: 245, y: 170}, {x: 275, y: 178}, {x: 305, y: 179}, {x: 335, y: 174}, {x: 358, y: 167},
+                {x: 205, y: 260}, {x: 238, y: 273}, {x: 272, y: 280}, {x: 308, y: 281}, {x: 345, y: 276}, {x: 382, y: 265},
+                {x: 165, y: 371}, {x: 205, y: 388}, {x: 248, y: 398}, {x: 292, y: 402}, {x: 338, y: 400}, {x: 382, y: 390}, {x: 425, y: 374},
+                {x: 125, y: 486}, {x: 170, y: 506}, {x: 218, y: 520}, {x: 268, y: 527}, {x: 318, y: 528}, {x: 368, y: 522}, {x: 418, y: 509}, {x: 465, y: 490},
+                {x: 92,  y: 602}, {x: 145, y: 623}, {x: 200, y: 638}, {x: 258, y: 646}, {x: 315, y: 647}, {x: 372, y: 640}, {x: 428, y: 626}, {x: 485, y: 606}
+            ];
+
+            const colors = ['#fef08a', '#fb7185', '#38bdf8', '#fde047', '#4ade80'];
+
+            lightsCoords.forEach((pt, idx) => {
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', pt.x);
+                circle.setAttribute('cy', pt.y);
+                circle.setAttribute('r', '4');
+                circle.setAttribute('fill', colors[idx % colors.length]);
+                circle.classList.add('garland-light');
+                circle.style.setProperty('--duration', `${1.5 + (idx % 4) * 0.35}s`);
+                circle.style.setProperty('--delay', `${(idx % 6) * 0.25}s`);
+                group.appendChild(circle);
+            });
+        }
+
+        function isDayLocked(dayNum) {
+            if (freeModeEnabled) return false;
+            const now = new Date();
+            // Если сейчас декабрь (месяц 11), разрешаем открывать дни <= текущей даты
+            if (now.getMonth() === 11) {
+                return dayNum > now.getDate();
+            }
+            // В остальные месяцы в строгом режиме открываем постепенно по порядку
+            return dayNum > completedDays.size + 1;
+        }
+
+        function renderOrnaments() {
+            const layer = document.getElementById('ornamentsLayer');
+            if (!layer) return;
+            layer.innerHTML = '';
+
+            const todayDate = new Date();
+            const isDecember = todayDate.getMonth() === 11;
+            const currentDayOfMonth = todayDate.getDate();
+
+            ornamentPositions.forEach((pos) => {
+                const isDone = completedDays.has(pos.day);
+                const locked = isDayLocked(pos.day);
+                const isToday = isDecember && currentDayOfMonth === pos.day;
+
+                const wrapper = document.createElement('button');
+                wrapper.type = 'button';
+                wrapper.style.left = `${pos.x}%`;
+                wrapper.style.top = `${pos.y}%`;
+                wrapper.setAttribute('aria-label', `День ${pos.day}`);
+                wrapper.className = `ornament-wrapper pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none ${locked ? 'ornament-locked' : ''}`;
+
+                // Крупные размеры, удобные для детского пальчика на смартфоне
+                const sizeClasses = pos.isSpecial 
+                    ? 'w-12 h-12 sm:w-16 sm:h-16 text-lg sm:text-2xl' 
+                    : 'w-9 h-9 sm:w-12 sm:h-12 text-sm sm:text-lg';
+
+                // Золотистая петелька сверху
+                const cap = document.createElement('div');
+                cap.className = 'mx-auto w-3 h-1.5 sm:w-3.5 sm:h-2 bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 rounded-t-sm -mb-0.5 shadow';
+
+                // Сам ёлочный шар
+                const ball = document.createElement('div');
+                ball.className = `ornament-ball relative ${sizeClasses} rounded-full bg-gradient-to-br ${pos.color} flex items-center justify-center font-black text-white select-none ${isDone ? 'ornament-completed' : 'border-2 border-white/40'}`;
+
+                // Блик на шарике
+                const shine = document.createElement('span');
+                shine.className = 'absolute top-1 left-1.5 w-2.5 h-1.5 sm:w-3 sm:h-2 bg-white/55 rounded-full -rotate-45 pointer-events-none';
+                ball.appendChild(shine);
+
+                // Крупная цифра
+                const numSpan = document.createElement('span');
+                numSpan.textContent = pos.day;
+                numSpan.className = `relative z-10 ${isDone ? '' : 'drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.85)]'}`;
+                ball.appendChild(numSpan);
+
+                // Если шарик выполнен — украшаем его яркой звёздочкой
+                if (isDone) {
+                    const starBadge = document.createElement('span');
+                    starBadge.className = 'absolute -top-1.5 -right-1.5 text-sm sm:text-base drop-shadow';
+                    starBadge.textContent = '⭐';
+                    ball.appendChild(starBadge);
+                } else if (locked) {
+                    const lockBadge = document.createElement('span');
+                    lockBadge.className = 'absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] flex items-center justify-center border border-white/30';
+                    lockBadge.textContent = '🔒';
+                    ball.appendChild(lockBadge);
+                } else if (isToday) {
+                    const todayRing = document.createElement('span');
+                    todayRing.className = 'absolute -inset-1 rounded-full border-2 border-yellow-300 animate-ping opacity-80 pointer-events-none';
+                    ball.appendChild(todayRing);
+                }
+
+                wrapper.appendChild(cap);
+                wrapper.appendChild(ball);
+
+                wrapper.addEventListener('click', () => {
+                    if (locked) {
+                        showToast(`Шарик №${pos.day} откроется чуть позже! Включить все дни можно в меню «Для родителей» 🎅`, '🔒');
+                        return;
+                    }
+                    openDayModal(pos.day);
+                });
+
+                layer.appendChild(wrapper);
+            });
+        }
+
+        // ============================================================
+        // 7. ОБНОВЛЕНИЕ СЧЁТЧИКОВ И ШКАЛЫ ПРОГРЕССА
+        // ============================================================
+        function updateStats() {
+            const count = completedDays.size;
+            const percentage = Math.round((count / 31) * 100);
+
+            document.getElementById('completedCount').textContent = count;
+            document.getElementById('progressPercent').textContent = `${percentage}%`;
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+
+            // Счётчик дней до Нового года
+            const now = new Date();
+            const newYearDate = new Date(now.getFullYear() + 1, 0, 1);
+            const diffDays = Math.ceil((newYearDate - now) / (1000 * 60 * 60 * 24));
+
+            const daysTextEl = document.getElementById('daysToNewYearText');
+            if (daysTextEl) {
+                if (diffDays <= 0) {
+                    daysTextEl.textContent = 'Ура! С Новым Годом! 🎉';
+                } else {
+                    daysTextEl.textContent = `До Нового года осталось: ${diffDays} дн.`;
+                }
+            }
+        }
+
+        // ============================================================
+        // 8. МОДАЛЬНЫЕ ОКНА И ИНТЕРАКТИВ
+        // ============================================================
+        const dayModal = document.getElementById('dayModal');
+        const modalBadge = document.getElementById('modalBadge');
+        const modalDayNumber = document.getElementById('modalDayNumber');
+        const modalEmoji = document.getElementById('modalEmoji');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalTaskText = document.getElementById('modalTaskText');
+        const modalBonusIcon = document.getElementById('modalBonusIcon');
+        const modalBonusLabel = document.getElementById('modalBonusLabel');
+        const modalBonusText = document.getElementById('modalBonusText');
+        const riddleAnswerBox = document.getElementById('riddleAnswerBox');
+        const revealAnswerBtn = document.getElementById('revealAnswerBtn');
+        const riddleAnswerText = document.getElementById('riddleAnswerText');
+        const toggleCompleteBtn = document.getElementById('toggleCompleteBtn');
+        const completeBtnText = document.getElementById('completeBtnText');
+
+        function openDayModal(dayNum) {
+            const data = kidsAdventData.find(d => d.day === dayNum);
+            if (!data) return;
+
+            activeDay = dayNum;
+            playMagicSound('open');
+
+            modalDayNumber.textContent = data.day;
+            modalEmoji.textContent = data.emoji;
+            modalTitle.textContent = data.title;
+            modalTaskText.textContent = data.task;
+
+            const pos = ornamentPositions.find(p => p.day === dayNum);
+            modalBadge.className = `w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white/70 bg-gradient-to-br ${pos ? pos.color : 'from-rose-500 to-red-700'}`;
+
+            // Настройка блока загадки или волшебного факта
+            if (data.bonusType === 'riddle') {
+                modalBonusIcon.textContent = '🧩';
+                modalBonusLabel.textContent = 'Зимняя загадка от Снеговичка:';
+                modalBonusText.textContent = data.bonusText;
+                riddleAnswerBox.classList.remove('hidden');
+                revealAnswerBtn.classList.remove('hidden');
+                riddleAnswerText.classList.add('hidden');
+                riddleAnswerText.textContent = `Отгадка: ${data.answer}`;
+            } else {
+                modalBonusIcon.textContent = '✨';
+                modalBonusLabel.textContent = 'Волшебный секрет:';
+                modalBonusText.textContent = data.bonusText;
+                riddleAnswerBox.classList.add('hidden');
+            }
+
+            updateCompleteButtonUI();
+
+            dayModal.classList.remove('hidden');
+            dayModal.classList.add('flex');
+        }
+
+        revealAnswerBtn.addEventListener('click', () => {
+            playMagicSound('open');
+            revealAnswerBtn.classList.add('hidden');
+            riddleAnswerText.classList.remove('hidden');
+        });
+
+        function updateCompleteButtonUI() {
+            if (activeDay === null) return;
+            const isDone = completedDays.has(activeDay);
+
+            if (isDone) {
+                toggleCompleteBtn.className = 'w-full py-4 px-6 rounded-2xl font-fairy text-xl sm:text-2xl font-bold transition transform active:scale-95 flex items-center justify-center gap-2 shadow-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-white/50';
+                completeBtnText.textContent = 'Шарик горит! ⭐ (Отменить)';
+            } else {
+                toggleCompleteBtn.className = 'w-full py-4 px-6 rounded-2xl font-fairy text-xl sm:text-2xl font-bold transition transform active:scale-95 flex items-center justify-center gap-2 shadow-xl bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 hover:from-yellow-200 hover:to-amber-300 text-slate-950 border-2 border-white/60';
+                completeBtnText.textContent = 'Я выполнил! ✨';
+            }
+        }
+
+        function closeDayModal() {
+            dayModal.classList.add('hidden');
+            dayModal.classList.remove('flex');
+            activeDay = null;
+        }
+
+        toggleCompleteBtn.addEventListener('click', () => {
+            if (activeDay === null) return;
+
+            if (completedDays.has(activeDay)) {
+                completedDays.delete(activeDay);
+                showToast('Отметка снята', '❄️');
+            } else {
+                completedDays.add(activeDay);
+                playMagicSound('complete');
+                launchStarConfetti();
+
+                if (completedDays.size === 31) {
+                    showToast('УРА! Все 31 шарик зажжены! Ты настоящий волшебник! 🎄🎉', '🏆');
+                } else {
+                    showToast(`Молодец! Шарик №${activeDay} зажёгся золотым светом!`, '⭐');
+                }
+            }
+
+            saveState();
+            updateCompleteButtonUI();
+            renderOrnaments();
+            updateStats();
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeDayModal);
+        dayModal.addEventListener('click', (e) => {
+            if (e.target === dayModal) closeDayModal();
+        });
+
+        // Интерактивные персонажи на сцене (Звезда, Снеговик, Зайчик)
+        document.getElementById('treeStar').addEventListener('click', () => {
+            playMagicSound('character');
+            launchStarConfetti();
+            showToast(`Путеводная звезда желает тебе весёлого Нового года! Зажжено шариков: ${completedDays.size} из 31 ✨`, '⭐');
+        });
+
+        document.getElementById('snowmanCharacter').addEventListener('click', () => {
+            playMagicSound('character');
+            showToast('Привет от Снеговичка! Не забудь покормить птичек на прогулке! ⛄', '🥕');
+        });
+
+        document.getElementById('bunnyCharacter').addEventListener('click', () => {
+            playMagicSound('character');
+            showToast('Зайчик передаёт привет и хрустит сладкой морковкой! Прыг-скок! 🐰', '🥕');
+        });
+
+        // Переключение звука
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔔' : '🔕';
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'Звук вкл.' : 'Звук выкл.';
+            if (soundEnabled) playMagicSound('open');
+        });
+
+        // ============================================================
+        // 9. ОКНО «ДЛЯ РОДИТЕЛЕЙ» И КОПИРОВАНИЕ ТЕКСТА ДЛЯ ЧАТА
+        // ============================================================
+        const parentsModal = document.getElementById('parentsModal');
+        const freeModeToggle = document.getElementById('freeModeToggle');
+
+        document.getElementById('openParentsBtn').addEventListener('click', () => {
+            freeModeToggle.checked = freeModeEnabled;
+            parentsModal.classList.remove('hidden');
+            parentsModal.classList.add('flex');
+        });
+
+        document.getElementById('closeParentsBtn').addEventListener('click', () => {
+            parentsModal.classList.add('hidden');
+            parentsModal.classList.remove('flex');
+        });
+
+        parentsModal.addEventListener('click', (e) => {
+            if (e.target === parentsModal) {
+                parentsModal.classList.add('hidden');
+                parentsModal.classList.remove('flex');
+            }
+        });
+
+        freeModeToggle.addEventListener('change', (e) => {
+            freeModeEnabled = e.target.checked;
+            saveState();
+            renderOrnaments();
+            showToast(
+                freeModeEnabled 
+                    ? 'Режим без ограничений включён: доступны все 31 шарик!' 
+                    : 'Включён календарный режим по дням декабря',
+                '📅'
+            );
+        });
+
+        // Копирование текста приглашения для родительского чата
+        document.getElementById('copyChatTextBtn').addEventListener('click', () => {
+            const pageUrl = window.location.href.startsWith('http') ? `\n👉 Открыть ёлочку: ${window.location.href}` : '';
+            const inviteText = 
+`🎄✨ Дорогие родители! ✨🎄
+Делимся с вами волшебным новогодним адвент-календарём «Волшебная ёлочка» для наших ребят 5–6 лет!
+
+На нарядной ёлке спрятан 31 яркий шарик (с 1 по 31 декабря). Каждый день ребёнок нажимает на шарик, читает простое и весёлое задание от Деда Мороза (на 5–15 минут дома без сложной подготовки), отгадывает зимнюю загадку и зажигает золотой огонёк на ёлке! ⭐
+
+Прогресс сохраняется прямо на вашем телефоне, поэтому каждый малыш сможет отмечать свои личные успехи. Играйте с удовольствием и создавайте новогоднее настроение всей семьёй! 🎅⛄🎁${pageUrl}`;
+
+            // Надёжное копирование через document.execCommand('copy')
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = inviteText;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.left = '-9999px';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                playMagicSound('complete');
+                showToast('Текст приглашения скопирован! Вставьте его в родительский чат 📋', '✅');
+            } catch (err) {
+                showToast('Не удалось скопировать автоматически', '⚠️');
+            }
+            document.body.removeChild(tempTextarea);
+        });
+
+        // Модальное окно сброса прогресса
+        const resetConfirmModal = document.getElementById('resetConfirmModal');
+        document.getElementById('openResetConfirmBtn').addEventListener('click', () => {
+            parentsModal.classList.add('hidden');
+            parentsModal.classList.remove('flex');
+            resetConfirmModal.classList.remove('hidden');
+            resetConfirmModal.classList.add('flex');
+        });
+
+        document.getElementById('cancelResetBtn').addEventListener('click', () => {
+            resetConfirmModal.classList.add('hidden');
+            resetConfirmModal.classList.remove('flex');
+        });
+
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+            completedDays.clear();
+            saveState();
+            renderOrnaments();
+            updateStats();
+            resetConfirmModal.classList.add('hidden');
+            resetConfirmModal.classList.remove('flex');
+            showToast('Готово! Все шарики снова ждут выполнения заданий ❄️', '🎄');
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeDayModal();
+                parentsModal.classList.add('hidden');
+                parentsModal.classList.remove('flex');
+                resetConfirmModal.classList.add('hidden');
+                resetConfirmModal.classList.remove('flex');
+            }
+        });
+
+        // ============================================================
+        // 10. ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST)
+        // ============================================================
+        let toastTimer = null;
+        function showToast(message, icon = '✨') {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').textContent = icon;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3400);
+        }
+
+        // ============================================================
+        // 11. МЯГКИЙ ПАДАЮЩИЙ СНЕГ (CANVAS)
+        // ============================================================
+        function initSnowfall() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const count = Math.min(95, Math.floor(width / 13));
+            const flakes = Array.from({ length: count }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.8 + 1.2,
+                vy: Math.random() * 1.0 + 0.4,
+                vx: Math.random() * 0.5 - 0.25,
+                alpha: Math.random() * 0.65 + 0.25,
+                angle: Math.random() * Math.PI * 2
+            }));
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                flakes.forEach(f => {
+                    f.angle += 0.015;
+                    f.y += f.vy;
+                    f.x += f.vx + Math.sin(f.angle) * 0.35;
+
+                    if (f.y > height + 5) { f.y = -5; f.x = Math.random() * width; }
+                    if (f.x > width + 5) f.x = -5;
+                    if (f.x < -5) f.x = width + 5;
+
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                    ctx.fill();
+                });
+                requestAnimationFrame(drawSnow);
+            }
+            drawSnow();
+        }
+
+        // ============================================================
+        // 12. ЗАПУСК ПРИЛОЖЕНИЯ
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderGarlandLights();
+            renderOrnaments();
+            updateStats();
+            initSnowfall();
+        });
+    </script>
+</body>
+</html>
